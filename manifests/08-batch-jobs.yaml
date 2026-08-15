@@ -1,0 +1,52 @@
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ai-sre-runbook-sync
+  namespace: aiops
+spec:
+  backoffLimit: 2
+  template:
+    metadata:
+      labels:
+        job: runbook-sync
+    spec:
+      restartPolicy: OnFailure
+      containers:
+      - name: sync-worker
+        image: busybox:1.36
+        command: ["sh", "-c", "echo '[AI-SRE Job] Syncing cluster runbooks to vector DB... DONE'"]
+        resources:
+          requests:
+            cpu: "10m"
+            memory: "16Mi"
+          limits:
+            cpu: "30m"
+            memory: "32Mi"
+
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ai-sre-nightly-eval
+  namespace: aiops
+spec:
+  schedule: "*/10 * * * *"
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+          - name: eval-runner
+            image: busybox:1.36
+            command: ["sh", "-c", "echo '[AI-SRE CronJob] Running scheduled anomaly detection and cluster health evaluation... OK'"]
+            resources:
+              requests:
+                cpu: "10m"
+                memory: "16Mi"
+              limits:
+                cpu: "30m"
+                memory: "32Mi"
